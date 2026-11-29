@@ -1,6 +1,7 @@
 package com.artifex.app.ui.detail;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -139,8 +140,22 @@ public class DetailFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        if (getArguments() != null && getArguments().containsKey(ARG_PRODUCT_ID)) {
-            currentProductId = getArguments().getLong(ARG_PRODUCT_ID, 1L);
+        if (getArguments() != null) {
+            if (getArguments().containsKey(ARG_PRODUCT_ID)) {
+                currentProductId = getArguments().getLong(ARG_PRODUCT_ID, 1L);
+            }
+            String argName = getArguments().getString("product_name");
+            if (!TextUtils.isEmpty(argName)) {
+                currentProductName = argName;
+            }
+            long argPrice = getArguments().getLong("product_price", -1L);
+            if (argPrice > 0) {
+                currentProductPrice = (double) argPrice;
+            }
+            String argImage = getArguments().getString("product_image_url");
+            if (!TextUtils.isEmpty(argImage)) {
+                currentProductImage = argImage;
+            }
         }
 
         // Khởi tạo ActivityResultLauncher để chọn ảnh từ bộ sưu tập máy
@@ -172,6 +187,16 @@ public class DetailFragment extends Fragment {
         apiService = RetrofitClient.getApiService();
 
         initViews(view);
+        if (tvProductName != null) tvProductName.setText(currentProductName);
+        if (tvProductPrice != null) tvProductPrice.setText(formatVndPrice(currentProductPrice));
+        if (imgProductThumb != null && !TextUtils.isEmpty(currentProductImage)) {
+            Glide.with(this)
+                    .load(currentProductImage)
+                    .placeholder(R.drawable.ic_nav_detail)
+                    .error(R.drawable.ic_nav_detail)
+                    .centerCrop()
+                    .into(imgProductThumb);
+        }
         setupRecyclerView();
         setupProductSwitcher();
         setupQuantityStepper();
@@ -183,6 +208,7 @@ public class DetailFragment extends Fragment {
             if (targetProductId > 0 && targetProductId != currentProductId) {
                 currentProductId = targetProductId;
                 selectedQuantity = 1;
+                updateQuantityUi();
                 refreshAllData();
             }
         });
