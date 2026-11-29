@@ -95,6 +95,8 @@ public class StoreFragment extends Fragment {
     // Tọa độ mặc định khi máy ảo chưa bật GPS (Khu vực ĐH Nông Lâm TP.HCM - Thủ Đức)
     private static final double DEFAULT_USER_LAT = 10.8712;
     private static final double DEFAULT_USER_LNG = 106.7918;
+    // Timeout tối đa khi chờ getCurrentLocation() trả về (tránh đứng chờ quá lâu trên Emulator)
+    private static final long GPS_FRESH_TIMEOUT_MS = 2500L;
 
     // Views
     private TextView tvStoreHeaderSubtitle;
@@ -121,6 +123,7 @@ public class StoreFragment extends Fragment {
     private ExecutorService distanceExecutor;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private CancellationTokenSource locationCancellationTokenSource;
+    private Runnable locationTimeoutRunnable;
     private boolean isLocating = false;
     private Dialog expandedMapDialog;
     private boolean isMapExpanded = false;
@@ -231,6 +234,8 @@ public class StoreFragment extends Fragment {
             mapViewStores.setTileSource(TileSourceFactory.MAPNIK);
         }
 
+        // Giữ nguyên TileProvider & MapViewRepository khi chuyển cardMapContainer giữa mini-map và Dialog phóng to
+        mapViewStores.setDestroyMode(false);
         mapViewStores.setMultiTouchControls(true);
         // Tắt 2 nút zoom mặc định ở giữa-dưới để không bị đè lên nút "Định vị gần nhất"
         mapViewStores.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.NEVER);
@@ -630,7 +635,7 @@ public class StoreFragment extends Fragment {
     /**
      * Lấy tọa độ GPS thực tế từ FusedLocationProviderClient.
      * Khi người dùng bấm "Định vị gần nhất" (forceFreshLocation = true), ưu tiên gọi getCurrentLocation
-     * với PRIORITY_BALANCED_POWER_ACCURACY kèm CancellationTokenSource để phản hồi nhanh và không bị đơ.
+     * với PRIORITY_BALANCED_POWER_ACCURACY kèm CancellationTokenSource và timeout 2.5s để tránh chờ lâu trên Emulator.
      */
     @SuppressLint("MissingPermission")
     private void fetchUserLocationAndCalculateDistances(boolean forceFreshLocation) {
@@ -640,16 +645,29 @@ public class StoreFragment extends Fragment {
         setLocatingState(true);
 
         if (forceFreshLocation) {
-            if (locationCancellationTokenSource != null) {
-                locationCancellationTokenSource.cancel();
-            }
+            cancelPendingLocationRequest();
             locationCancellationTokenSource = new CancellationTokenSource();
+            final boolean[] handled = {false};
+
+            locationTimeoutRunnable = () -> {
+                if (handled[0]) return;
+                handled[0] = true;
+                if (locationCancellationTokenSource != null) {
+                    locationCancellationTokenSource.cancel();
+                }
+                fallbackToLastLocationOrDefault();
+            };
+            mainHandler.postDelayed(locationTimeoutRunnable, GPS_FRESH_TIMEOUT_MS);
 
             fusedLocationClient.getCurrentLocation(
                             Priority.PRIORITY_BALANCED_POWER_ACCURACY,
                             locationCancellationTokenSource.getToken()
                     )
                     .addOnSuccessListener(currLoc -> {
+                        if (handled[0]) return;
+                        handled[0] = true;
+                        clearLocationTimeout();
+
                         if (!isAdded()) {
                             isLocating = false;
                             return;
@@ -665,9 +683,29 @@ public class StoreFragment extends Fragment {
                             fallbackToLastLocationOrDefault();
                         }
                     })
-                    .addOnFailureListener(e -> fallbackToLastLocationOrDefault());
+                    .addOnFailureListener(e -> {
+                        if (handled[0]) return;
+                        handled[0] = true;
+                        clearLocationTimeout();
+                        fallbackToLastLocationOrDefault();
+                    });
         } else {
             fallbackToLastLocationOrDefault();
+        }
+    }
+
+    private void clearLocationTimeout() {
+        if (locationTimeoutRunnable != null) {
+            mainHandler.removeCallbacks(locationTimeoutRunnable);
+            locationTimeoutRunnable = null;
+        }
+    }
+
+    private void cancelPendingLocationRequest() {
+        clearLocationTimeout();
+        if (locationCancellationTokenSource != null) {
+            locationCancellationTokenSource.cancel();
+            locationCancellationTokenSource = null;
         }
     }
 
@@ -873,12 +911,12 @@ public class StoreFragment extends Fragment {
         }
         expandedMapDialog = null;
         isMapExpanded = false;
-        if (locationCancellationTokenSource != null) {
-            locationCancellationTokenSource.cancel();
-            locationCancellationTokenSource = null;
-        }
+        cancelPendingLocationRequest();
         isLocating = false;
         mainHandler.removeCallbacksAndMessages(null);
+        if (mapViewStores != null) {
+            mapViewStores.onDetach();
+        }
     }
 
     @Override

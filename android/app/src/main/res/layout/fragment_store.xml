@@ -150,7 +150,7 @@
                     android:layout_gravity="top|end"
                     android:layout_margin="12dp"
                     android:contentDescription="Phóng to bản đồ"
-                    android:elevation="4dp"
+                    android:elevation="0dp"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
                     android:insetRight="0dp"
@@ -158,6 +158,7 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
+                    android:stateListAnimator="@null"
                     app:backgroundTint="@color/artifex_surface"
                     app:cornerRadius="10dp"
                     app:icon="@drawable/ic_map_expand"
@@ -166,7 +167,7 @@
                     app:iconSize="20dp"
                     app:iconTint="@color/artifex_text_primary"
                     app:strokeColor="@color/artifex_border"
-                    app:strokeWidth="1dp" />
+                    app:strokeWidth="1.5dp" />
 
                 <!-- Cụm nút Zoom + / - (chỉ hiển thị khi phóng to bản đồ) -->
                 <LinearLayout
@@ -185,7 +186,7 @@
                         android:layout_height="40dp"
                         android:layout_marginBottom="8dp"
                         android:contentDescription="Phóng to"
-                        android:elevation="4dp"
+                        android:elevation="0dp"
                         android:insetLeft="0dp"
                         android:insetTop="0dp"
                         android:insetRight="0dp"
@@ -193,6 +194,7 @@
                         android:minWidth="0dp"
                         android:minHeight="0dp"
                         android:padding="0dp"
+                        android:stateListAnimator="@null"
                         app:backgroundTint="@color/artifex_surface"
                         app:cornerRadius="10dp"
                         app:icon="@drawable/ic_plus"
@@ -201,7 +203,7 @@
                         app:iconSize="20dp"
                         app:iconTint="@color/artifex_text_primary"
                         app:strokeColor="@color/artifex_border"
-                        app:strokeWidth="1dp" />
+                        app:strokeWidth="1.5dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnMapZoomOut"
@@ -209,7 +211,7 @@
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:contentDescription="Thu nhỏ"
-                        android:elevation="4dp"
+                        android:elevation="0dp"
                         android:insetLeft="0dp"
                         android:insetTop="0dp"
                         android:insetRight="0dp"
@@ -217,6 +219,7 @@
                         android:minWidth="0dp"
                         android:minHeight="0dp"
                         android:padding="0dp"
+                        android:stateListAnimator="@null"
                         app:backgroundTint="@color/artifex_surface"
                         app:cornerRadius="10dp"
                         app:icon="@drawable/ic_minus"
@@ -225,7 +228,7 @@
                         app:iconSize="20dp"
                         app:iconTint="@color/artifex_text_primary"
                         app:strokeColor="@color/artifex_border"
-                        app:strokeWidth="1dp" />
+                        app:strokeWidth="1.5dp" />
                 </LinearLayout>
 
                 <!-- Nút Định vị GPS & Tính khoảng cách đa luồng -->
