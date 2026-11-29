@@ -69,6 +69,7 @@ public class OrderHistoryFragment extends Fragment {
     private final List<OrderModel> allOrders = new ArrayList<>();
     private String currentFilterStatus = FILTER_ALL;
     private boolean isOfflineDemoMode = false;
+    private boolean isCancellingOrder = false;
 
     public OrderHistoryFragment() {
         // Required empty public constructor
@@ -392,6 +393,8 @@ public class OrderHistoryFragment extends Fragment {
     }
 
     private void executeCancelOrder(OrderModel order, String orderCode, @Nullable BottomSheetDialog openedBottomSheet) {
+        if (isCancellingOrder) return;
+
         if (isOfflineDemoMode) {
             order.setStatus(FILTER_CANCELLED);
             if (openedBottomSheet != null && openedBottomSheet.isShowing()) {
@@ -403,10 +406,12 @@ public class OrderHistoryFragment extends Fragment {
             return;
         }
 
+        isCancellingOrder = true;
         progressOrderLoading.setVisibility(View.VISIBLE);
         RetrofitClient.getApiService().cancelOrder(order.getId()).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(@NonNull Call<Map<String, Object>> call, @NonNull Response<Map<String, Object>> response) {
+                isCancellingOrder = false;
                 if (!isAdded()) return;
                 progressOrderLoading.setVisibility(View.GONE);
 
@@ -425,6 +430,7 @@ public class OrderHistoryFragment extends Fragment {
 
             @Override
             public void onFailure(@NonNull Call<Map<String, Object>> call, @NonNull Throwable t) {
+                isCancellingOrder = false;
                 if (!isAdded()) return;
                 progressOrderLoading.setVisibility(View.GONE);
                 Toast.makeText(requireContext(), "Lỗi kết nối máy chủ khi hủy đơn: " + t.getMessage(), Toast.LENGTH_SHORT).show();
