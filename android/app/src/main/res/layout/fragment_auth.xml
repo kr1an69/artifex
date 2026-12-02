@@ -279,21 +279,27 @@
                             app:tint="@color/artifex_on_primary" />
                     </FrameLayout>
 
-                    <!-- Hàng Họ tên kèm nút Sửa thông tin cá nhân -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
+                    <!-- Hàng Họ tên căn giữa kèm nút Sửa đặt bên phải tên -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_marginTop="12dp">
 
                         <TextView
                             android:id="@+id/tvProfileFullName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="48dp"
+                            android:layout_marginEnd="48dp"
+                            android:gravity="center"
                             android:textColor="@color/artifex_text_primary"
                             android:textSize="18sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            app:layout_constrainedWidth="true"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
 
                         <ImageView
                             android:id="@+id/btnEditPersonalInfo"
@@ -305,8 +311,11 @@
                             android:focusable="true"
                             android:padding="12dp"
                             android:src="@drawable/ic_edit"
+                            app:layout_constraintBottom_toBottomOf="@id/tvProfileFullName"
+                            app:layout_constraintStart_toEndOf="@id/tvProfileFullName"
+                            app:layout_constraintTop_toTopOf="@id/tvProfileFullName"
                             app:tint="@color/artifex_primary" />
-                    </LinearLayout>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <TextView
                         android:id="@+id/tvProfileEmail"
@@ -446,7 +455,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
+                        android:gravity="top"
                         android:orientation="horizontal">
 
                         <!-- 1. Chờ xác nhận -->
@@ -458,8 +467,12 @@
                             android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
-                            android:gravity="center"
-                            android:orientation="vertical">
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingStart="4dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="4dp"
+                            android:paddingBottom="4dp">
 
                             <ImageView
                                 android:layout_width="24dp"
@@ -468,9 +481,11 @@
                                 app:tint="@color/artifex_primary" />
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:breakStrategy="balanced"
+                                android:gravity="center_horizontal"
                                 android:text="Chờ xác nhận"
                                 android:textColor="@color/artifex_text_secondary"
                                 android:textSize="12sp" />
@@ -485,8 +500,12 @@
                             android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
-                            android:gravity="center"
-                            android:orientation="vertical">
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingStart="4dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="4dp"
+                            android:paddingBottom="4dp">
 
                             <ImageView
                                 android:layout_width="24dp"
@@ -495,9 +514,11 @@
                                 app:tint="@color/artifex_primary" />
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:breakStrategy="balanced"
+                                android:gravity="center_horizontal"
                                 android:text="Chờ lấy hàng"
                                 android:textColor="@color/artifex_text_secondary"
                                 android:textSize="12sp" />
@@ -512,8 +533,12 @@
                             android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
-                            android:gravity="center"
-                            android:orientation="vertical">
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingStart="4dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="4dp"
+                            android:paddingBottom="4dp">
 
                             <ImageView
                                 android:layout_width="24dp"
@@ -522,9 +547,11 @@
                                 app:tint="@color/artifex_primary" />
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:breakStrategy="balanced"
+                                android:gravity="center_horizontal"
                                 android:text="Đang giao"
                                 android:textColor="@color/artifex_text_secondary"
                                 android:textSize="12sp" />
@@ -539,8 +566,12 @@
                             android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
-                            android:gravity="center"
-                            android:orientation="vertical">
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingStart="4dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="4dp"
+                            android:paddingBottom="4dp">
 
                             <ImageView
                                 android:layout_width="24dp"
@@ -549,9 +580,11 @@
                                 app:tint="@color/artifex_primary" />
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:breakStrategy="balanced"
+                                android:gravity="center_horizontal"
                                 android:text="Đánh giá"
                                 android:textColor="@color/artifex_text_secondary"
                                 android:textSize="12sp" />
@@ -634,7 +667,7 @@
                             android:orientation="vertical"
                             android:padding="16dp">
 
-                            <!-- Hàng 1: Icon Người nhận + Tên người nhận + Nhãn + Badge MẶC ĐỊNH + Mũi tên -->
+                            <!-- Hàng 1: Icon Người nhận + Tên người nhận + Mũi tên -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -652,10 +685,28 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
+                                    android:layout_marginEnd="8dp"
                                     android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:maxLines="2"
                                     android:textColor="@color/artifex_text_primary"
                                     android:textSize="15sp"
                                     android:textStyle="bold" />
+
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:src="@drawable/ic_chevron_right"
+                                    app:tint="@color/artifex_primary" />
+                            </LinearLayout>
+
+                            <!-- Hàng nhãn: Tag Nhà riêng / Văn phòng + Badge MẶC ĐỊNH -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
                                 <TextView
                                     android:id="@+id/tvSelectedTag"
@@ -686,13 +737,6 @@
                                     android:textColor="@color/artifex_on_primary"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
-
-                                <ImageView
-                                    android:layout_width="16dp"
-                                    android:layout_height="16dp"
-                                    android:layout_marginStart="8dp"
-                                    android:src="@drawable/ic_chevron_right"
-                                    app:tint="@color/artifex_primary" />
                             </LinearLayout>
 
                             <!-- Đường phân cách nhẹ giữa thông tin tên và liên lạc -->
