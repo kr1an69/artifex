@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Adapter hiển thị danh sách đánh giá sản phẩm (Đức - Bạn 3)
+ * Adapter hiển thị danh sách đánh giá sản phẩm
  * Chuẩn TMĐT Shopee/Lazada:
  * - Load avatar & ảnh Cloudinary qua Glide
  * - Badge "Đã mua hàng tại Artifex"
