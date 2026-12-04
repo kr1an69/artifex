@@ -716,30 +716,6 @@ public class DetailFragment extends Fragment {
         MaterialButton btnCancelReview = dialogView.findViewById(R.id.btnCancelReview);
         btnDialogSubmit = dialogView.findViewById(R.id.btnSubmitReview);
 
-        // Tags gợi ý nhanh Shopee
-        TextView tagQuality = dialogView.findViewById(R.id.tagQuality);
-        TextView tagPackaging = dialogView.findViewById(R.id.tagPackaging);
-        TextView tagFastDelivery = dialogView.findViewById(R.id.tagFastDelivery);
-        TextView tagGoodPerformance = dialogView.findViewById(R.id.tagGoodPerformance);
-
-        View.OnClickListener tagClickListener = v -> {
-            if (etComment != null && v instanceof TextView) {
-                String tagText = ((TextView) v).getText().toString().replaceAll("^[⭐📦⚡🔥]\\s*", "");
-                String current = etComment.getText() != null ? etComment.getText().toString().trim() : "";
-                if (current.isEmpty()) {
-                    etComment.setText(tagText);
-                } else if (!current.contains(tagText)) {
-                    etComment.setText(current + ", " + tagText);
-                }
-                etComment.setSelection(etComment.getText().length());
-            }
-        };
-
-        if (tagQuality != null) tagQuality.setOnClickListener(tagClickListener);
-        if (tagPackaging != null) tagPackaging.setOnClickListener(tagClickListener);
-        if (tagFastDelivery != null) tagFastDelivery.setOnClickListener(tagClickListener);
-        if (tagGoodPerformance != null) tagGoodPerformance.setOnClickListener(tagClickListener);
-
         selectedImageUri = null;
         if (tvDialogTitle != null) {
             tvDialogTitle.setText("Đánh giá: " + currentProductName);

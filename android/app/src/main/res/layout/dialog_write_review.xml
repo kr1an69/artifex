@@ -55,84 +55,6 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Quick Review Suggestions (Shopee Quick Tag Chips) -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:text="Gợi ý đánh giá nhanh (bấm để thêm):"
-        android:textColor="@color/artifex_text_secondary"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tagQuality"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_badge_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="⭐ Chất lượng tuyệt vời"
-                android:textColor="@color/artifex_text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/tagPackaging"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_badge_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="📦 Đóng gói cẩn thận"
-                android:textColor="@color/artifex_text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/tagFastDelivery"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_badge_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="⚡ Giao hàng siêu nhanh"
-                android:textColor="@color/artifex_text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/tagGoodPerformance"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_badge_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="🔥 Hiệu năng cực mượt"
-                android:textColor="@color/artifex_text_secondary"
-                android:textSize="11sp" />
-        </LinearLayout>
-    </HorizontalScrollView>
-
     <!-- Comment Input Field with Character Counter (Shopee Standard) -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilComment"
@@ -169,7 +91,8 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="10dp"
-        android:text="Thêm ảnh chụp thực tế (tùy chọn)"
+        android:text="Thêm ảnh"
+        android:textAllCaps="false"
         android:textColor="@color/artifex_primary"
         app:cornerRadius="12dp"
         app:icon="@drawable/ic_add_photo"
