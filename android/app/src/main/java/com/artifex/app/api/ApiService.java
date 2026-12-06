@@ -146,4 +146,10 @@ public interface ApiService {
     // ==================== CART & CHECKOUT APIS (Hieu) ====================
     @retrofit2.http.POST("api/orders")
     retrofit2.Call<java.util.Map<String, Object>> createOrder(@retrofit2.http.Body java.util.Map<String, Object> body);
+
+    // ==================== GEMINI AI PC ADVISOR API (Anh) ====================
+    @retrofit2.http.POST("api/ai/consult")
+    retrofit2.Call<com.artifex.app.ui.ai.AiConsultResponse> consultPcBuild(
+            @retrofit2.http.Body com.artifex.app.ui.ai.AiConsultRequest request
+    );
 }

@@ -1,6 +1,7 @@
 package com.artifex.app;
 
 import android.os.Bundle;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -9,6 +10,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
+import com.artifex.app.ui.ai.AiAdvisorBottomSheet;
 import com.artifex.app.ui.auth.AuthFragment;
 import com.artifex.app.ui.auth.SharedPrefManager;
 import com.artifex.app.ui.cart.CartFragment;
@@ -16,10 +18,12 @@ import com.artifex.app.ui.catalog.CatalogFragment;
 import com.artifex.app.ui.detail.DetailFragment;
 import com.artifex.app.ui.store.StoreFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 public class MainActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigationView;
+    private ExtendedFloatingActionButton fabAiAdvisor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,6 +35,16 @@ public class MainActivity extends AppCompatActivity {
         SharedPrefManager.getInstance(getApplicationContext());
 
         bottomNavigationView = findViewById(R.id.bottom_navigation);
+        fabAiAdvisor = findViewById(R.id.fab_ai_advisor);
+
+        if (fabAiAdvisor != null) {
+            fabAiAdvisor.setOnClickListener(v -> {
+                if (getSupportFragmentManager().findFragmentByTag("AiAdvisorBottomSheet") == null) {
+                    AiAdvisorBottomSheet.newInstance()
+                            .show(getSupportFragmentManager(), "AiAdvisorBottomSheet");
+                }
+            });
+        }
 
         // Xử lý Window Insets cho EdgeToEdge (Status bar & Navigation bar)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {
@@ -55,6 +69,10 @@ public class MainActivity extends AppCompatActivity {
                 selectedFragment = new DetailFragment();
             } else if (itemId == R.id.nav_auth) {
                 selectedFragment = new AuthFragment();
+            }
+
+            if (fabAiAdvisor != null) {
+                fabAiAdvisor.setVisibility(itemId == R.id.nav_catalog ? View.VISIBLE : View.GONE);
             }
 
             if (selectedFragment != null) {
