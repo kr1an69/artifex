@@ -163,7 +163,7 @@ public class UserController {
                 response.put("message", "Địa chỉ không được vượt quá " + MAX_ADDRESS_LENGTH + " ký tự!");
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
             }
-            user.setAddress(trimmedAddress);
+            user.setAddress(trimmedAddress.isEmpty() ? null : trimmedAddress);
         }
         if (request.getDateOfBirth() != null) {
             String trimmedDob = request.getDateOfBirth().trim();
@@ -597,6 +597,9 @@ public class UserController {
         if (user == null || user.getId() == null) return;
         List<UserAddress> existing = new ArrayList<>(safeFindUserAddresses(user.getId()));
         if (trimmedAddress.isEmpty()) {
+            if (!existing.isEmpty()) {
+                userAddressRepository.deleteAll(existing);
+            }
             return;
         }
         if (existing.isEmpty()) {
@@ -756,12 +759,13 @@ public class UserController {
 
         String originalName = file.getOriginalFilename();
         if (originalName != null && !originalName.trim().isEmpty()) {
-            int dotIdx = originalName.lastIndexOf('.');
-            if (dotIdx >= 0 && dotIdx < originalName.length() - 1) {
-                String ext = originalName.substring(dotIdx + 1).trim().toLowerCase(Locale.ROOT);
-                if (!ALLOWED_AVATAR_EXTENSIONS.contains(ext)) {
-                    return "Đuôi tệp không hợp lệ! Chỉ hỗ trợ .jpg, .jpeg, .png hoặc .webp.";
-                }
+            String trimmedName = originalName.trim();
+            int dotIdx = trimmedName.lastIndexOf('.');
+            String ext = (dotIdx > 0 && dotIdx < trimmedName.length() - 1)
+                    ? trimmedName.substring(dotIdx + 1).trim().toLowerCase(Locale.ROOT)
+                    : "";
+            if (!ALLOWED_AVATAR_EXTENSIONS.contains(ext)) {
+                return "Đuôi tệp không hợp lệ! Chỉ hỗ trợ .jpg, .jpeg, .png hoặc .webp.";
             }
         }
 

@@ -122,6 +122,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
+        purgeExpiredOtps();
         String storageKey = "reg:" + domesticPhone;
         OtpRecord existingRecord = otpStorage.get(storageKey);
         if (existingRecord != null && System.currentTimeMillis() < existingRecord.expiresAt) {
@@ -225,37 +226,10 @@ public class AuthController {
         }
 
         String storageKey = "reg:" + domesticPhone;
-        OtpRecord record = otpStorage.get(storageKey);
-
-        if (record == null) {
-            response.put("status", "ERROR");
-            response.put("message", "Chưa có yêu cầu gửi mã OTP hoặc mã đã hết hạn. Vui lòng nhận lại mã OTP!");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        ResponseEntity<Map<String, Object>> otpError = verifyAndConsumeRegisterOtp(storageKey, otpInput);
+        if (otpError != null) {
+            return otpError;
         }
-
-        if (System.currentTimeMillis() > record.expiresAt) {
-            otpStorage.remove(storageKey);
-            response.put("status", "ERROR");
-            response.put("message", "Mã OTP đã hết hạn (quá 3 phút), vui lòng gửi lại mã mới!");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-        }
-
-        if (!record.otpCode.equals(otpInput)) {
-            record.failedAttempts++;
-            if (record.failedAttempts >= MAX_OTP_ATTEMPTS) {
-                otpStorage.remove(storageKey);
-                response.put("status", "ERROR");
-                response.put("message", "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật, vui lòng gửi lại mã mới!");
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-            }
-            int remaining = MAX_OTP_ATTEMPTS - record.failedAttempts;
-            response.put("status", "ERROR");
-            response.put("message", "Mã xác thực OTP không chính xác! Bạn còn " + remaining + " lần thử.");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-        }
-
-        // Mọi thông tin hợp lệ -> Xóa mã OTP và lưu tài khoản
-        otpStorage.remove(storageKey);
 
         User newUser = User.builder()
                 .username("phone_" + java.util.UUID.randomUUID())
@@ -369,6 +343,7 @@ public class AuthController {
         }
         User user = userOpt.get();
 
+        purgeExpiredOtps();
         String resetKey = "reset:" + PhoneUtils.normalizeVietnamPhone(user.getPhone());
         OtpRecord existingRecord = otpStorage.get(resetKey);
         if (existingRecord != null && System.currentTimeMillis() < existingRecord.expiresAt) {
@@ -415,15 +390,10 @@ public class AuthController {
         String phoneInput = request.getPhone() != null ? request.getPhone().trim() : "";
         String otpInput = request.getOtp() != null ? request.getOtp().trim() : "";
 
-        ResetOtpValidation validation = validateResetOtp(phoneInput, otpInput);
+        ResetOtpValidation validation = validateResetOtp(phoneInput, otpInput, false);
         if (validation.errorResponse() != null) {
             return validation.errorResponse();
         }
-
-        OtpRecord record = validation.record();
-        record.failedAttempts = 0;
-        record.verified = true;
-        record.verifiedUntil = Math.max(record.expiresAt, System.currentTimeMillis() + OTP_EXPIRATION_MS);
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("status", "SUCCESS");
@@ -455,7 +425,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
-        ResetOtpValidation validation = validateResetOtp(phoneInput, otpInput);
+        ResetOtpValidation validation = validateResetOtp(phoneInput, otpInput, true);
         if (validation.errorResponse() != null) {
             return validation.errorResponse();
         }
@@ -465,7 +435,6 @@ public class AuthController {
         user.setPassword(PasswordUtils.hash(newPassword));
         user.setTokenValidAfter(revokedAt);
         User savedUser = userRepository.save(user);
-        otpStorage.remove(validation.storageKey());
 
         User effectiveUser = savedUser != null ? savedUser : user;
         Long targetId = effectiveUser.getId() != null ? effectiveUser.getId() : user.getId();
@@ -480,7 +449,64 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    private ResetOtpValidation validateResetOtp(String phoneInput, String otpInput) {
+    private void purgeExpiredOtps() {
+        long now = System.currentTimeMillis();
+        otpStorage.entrySet().removeIf(e -> {
+            OtpRecord r = e.getValue();
+            return r == null || now > (r.verified ? r.verifiedUntil : r.expiresAt);
+        });
+    }
+
+    private ResponseEntity<Map<String, Object>> verifyAndConsumeRegisterOtp(String storageKey, String otpInput) {
+        final ResponseEntity<Map<String, Object>>[] error = new ResponseEntity[1];
+        otpStorage.compute(storageKey, (k, record) -> evaluateOtpRecord(
+                record, otpInput, false, true,
+                "Chưa có yêu cầu gửi mã OTP hoặc mã đã hết hạn. Vui lòng nhận lại mã OTP!",
+                "Mã OTP đã hết hạn (quá 3 phút), vui lòng gửi lại mã mới!",
+                "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật, vui lòng gửi lại mã mới!",
+                error));
+        return error[0];
+    }
+
+    private OtpRecord evaluateOtpRecord(
+            OtpRecord record,
+            String otpInput,
+            boolean allowVerifiedWindow,
+            boolean consumeOnSuccess,
+            String missingMsg,
+            String expiredMsg,
+            String maxFailMsg,
+            ResponseEntity<Map<String, Object>>[] errorOut) {
+        if (record == null) {
+            errorOut[0] = errorResponse(HttpStatus.BAD_REQUEST, missingMsg);
+            return null;
+        }
+        long now = System.currentTimeMillis();
+        long expiry = (allowVerifiedWindow && record.verified) ? record.verifiedUntil : record.expiresAt;
+        if (now > expiry) {
+            errorOut[0] = errorResponse(HttpStatus.BAD_REQUEST, expiredMsg);
+            return null;
+        }
+        if (!record.otpCode.equals(otpInput)) {
+            record.failedAttempts++;
+            if (record.failedAttempts >= MAX_OTP_ATTEMPTS) {
+                errorOut[0] = errorResponse(HttpStatus.BAD_REQUEST, maxFailMsg);
+                return null;
+            }
+            errorOut[0] = errorResponse(HttpStatus.BAD_REQUEST,
+                    "Mã xác thực OTP không chính xác! Bạn còn " + (MAX_OTP_ATTEMPTS - record.failedAttempts) + " lần thử.");
+            return record;
+        }
+        if (consumeOnSuccess) {
+            return null;
+        }
+        record.failedAttempts = 0;
+        record.verified = true;
+        record.verifiedUntil = Math.max(record.expiresAt, now + OTP_EXPIRATION_MS);
+        return record;
+    }
+
+    private ResetOtpValidation validateResetOtp(String phoneInput, String otpInput, boolean consumeOnSuccess) {
         if (!PhoneUtils.isPhoneNumber(phoneInput) || otpInput.isEmpty()) {
             return new ResetOtpValidation(null, null, null,
                     errorResponse(HttpStatus.BAD_REQUEST, "Vui lòng nhập đầy đủ số điện thoại và mã OTP!"));
@@ -499,32 +525,25 @@ public class AuthController {
         }
 
         String key = "reset:" + PhoneUtils.normalizeVietnamPhone(user.getPhone());
-        OtpRecord record = otpStorage.get(key);
-        if (record == null) {
-            return new ResetOtpValidation(null, null, null,
-                    errorResponse(HttpStatus.BAD_REQUEST, "Chưa có yêu cầu mã OTP hoặc mã đã được sử dụng!"));
-        }
-
-        long effectiveExpiry = record.verified ? record.verifiedUntil : record.expiresAt;
-        if (System.currentTimeMillis() > effectiveExpiry) {
-            otpStorage.remove(key);
-            return new ResetOtpValidation(null, null, null,
-                    errorResponse(HttpStatus.BAD_REQUEST, "Mã OTP đã hết hạn (quá 3 phút), vui lòng lấy lại mã mới!"));
-        }
-
-        if (!record.otpCode.equals(otpInput)) {
-            record.failedAttempts++;
-            if (record.failedAttempts >= MAX_OTP_ATTEMPTS) {
-                otpStorage.remove(key);
-                return new ResetOtpValidation(null, null, null,
-                        errorResponse(HttpStatus.BAD_REQUEST, "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật, vui lòng lấy lại mã mới!"));
+        final ResponseEntity<Map<String, Object>>[] error = new ResponseEntity[1];
+        final OtpRecord[] matched = new OtpRecord[1];
+        otpStorage.compute(key, (k, record) -> {
+            OtpRecord next = evaluateOtpRecord(
+                    record, otpInput, true, consumeOnSuccess,
+                    "Chưa có yêu cầu mã OTP hoặc mã đã được sử dụng!",
+                    "Mã OTP đã hết hạn (quá 3 phút), vui lòng lấy lại mã mới!",
+                    "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật, vui lòng lấy lại mã mới!",
+                    error);
+            if (error[0] == null) {
+                matched[0] = record;
             }
-            int remaining = MAX_OTP_ATTEMPTS - record.failedAttempts;
-            return new ResetOtpValidation(null, null, null,
-                    errorResponse(HttpStatus.BAD_REQUEST, "Mã xác thực OTP không chính xác! Bạn còn " + remaining + " lần thử."));
-        }
+            return next;
+        });
 
-        return new ResetOtpValidation(user, key, record, null);
+        if (error[0] != null) {
+            return new ResetOtpValidation(null, null, null, error[0]);
+        }
+        return new ResetOtpValidation(user, key, matched[0], null);
     }
 
     private ResponseEntity<Map<String, Object>> errorResponse(HttpStatus status, String message) {
