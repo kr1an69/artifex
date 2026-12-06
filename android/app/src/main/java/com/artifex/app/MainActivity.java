@@ -4,11 +4,13 @@ import android.os.Bundle;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import com.artifex.app.ui.ai.AiAdvisorBottomSheet;
 import com.artifex.app.ui.auth.AuthFragment;
@@ -45,6 +47,17 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }
+
+        // Tự động ẩn/hiện nút AI theo Fragment thực sự đang hiển thị (kể cả khi mở Detail từ Catalog hoặc bấm Back)
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                        if (f.getId() == R.id.fragment_container && fabAiAdvisor != null) {
+                            fabAiAdvisor.setVisibility(f instanceof CatalogFragment ? View.VISIBLE : View.GONE);
+                        }
+                    }
+                }, false);
 
         // Xử lý Window Insets cho EdgeToEdge (Status bar & Navigation bar)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {
