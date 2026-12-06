@@ -68,7 +68,7 @@ public class AuthFragment extends Fragment {
     private TextInputEditText etFullName, etEmail, etPhone, etPassword, etConfirmPassword;
     private Button btnSubmitAuth, btnFirebaseAuth;
     private View btnLogout, btnChangePassword, cardShippingInfo;
-    private View btnViewAllOrders, btnOrderPending, btnOrderProcessing, btnOrderShipping, btnOrderCompleted;
+    private View btnViewAllOrders, btnOrderPending, btnOrderShipping, btnOrderCompleted;
     private TextView tvAuthTitle, tvToggleMode, tvForgotPassword;
     private ProgressBar progressBar;
 
@@ -99,6 +99,8 @@ public class AuthFragment extends Fragment {
     private CountDownTimer forgotOtpTimer;
     private AlertDialog registerOtpDialog;
     private AlertDialog forgotPasswordDialog;
+    private final List<android.app.Dialog> activeDialogs = new ArrayList<>();
+    private boolean unauthorizedHandled = false;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> photoPickerLauncher = registerForActivityResult(
             new ActivityResultContracts.PickVisualMedia(),
@@ -148,7 +150,6 @@ public class AuthFragment extends Fragment {
 
         btnViewAllOrders = v.findViewById(R.id.btnViewAllOrders);
         btnOrderPending = v.findViewById(R.id.btnOrderPending);
-        btnOrderProcessing = v.findViewById(R.id.btnOrderProcessing);
         btnOrderShipping = v.findViewById(R.id.btnOrderShipping);
         btnOrderCompleted = v.findViewById(R.id.btnOrderCompleted);
 
@@ -274,10 +275,6 @@ public class AuthFragment extends Fragment {
             btnOrderPending.setOnClickListener(v ->
                     com.artifex.app.ui.store.OrderHistoryActivity.start(requireContext(), com.artifex.app.ui.store.StoreFragment.FILTER_PENDING));
         }
-        if (btnOrderProcessing != null) {
-            btnOrderProcessing.setOnClickListener(v ->
-                    com.artifex.app.ui.store.OrderHistoryActivity.start(requireContext(), com.artifex.app.ui.store.StoreFragment.FILTER_PENDING));
-        }
         if (btnOrderShipping != null) {
             btnOrderShipping.setOnClickListener(v ->
                     com.artifex.app.ui.store.OrderHistoryActivity.start(requireContext(), com.artifex.app.ui.store.StoreFragment.FILTER_SHIPPING));
@@ -291,12 +288,12 @@ public class AuthFragment extends Fragment {
     }
 
     private void showConfirmLogoutDialog() {
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Xác nhận đăng xuất")
                 .setMessage("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại không?")
-                .setNegativeButton("Hủy", (dialog, which) -> dialog.dismiss())
-                .setPositiveButton("Đăng xuất", (dialog, which) -> {
-                    if (!isAdded()) return;
+                .setNegativeButton("Hủy", (d, which) -> d.dismiss())
+                .setPositiveButton("Đăng xuất", (d, which) -> {
+                    if (!isUiAlive()) return;
                     String token = prefManager.getAuthToken();
                     if (token != null && !token.trim().isEmpty()) {
                         String authHeader = "Bearer " + token.trim();
@@ -317,7 +314,9 @@ public class AuthFragment extends Fragment {
                     checkLoginState();
                     Toast.makeText(requireContext(), "Đã đăng xuất!", Toast.LENGTH_SHORT).show();
                 })
-                .show();
+                .create();
+        trackDialog(dialog);
+        dialog.show();
     }
 
     private void toggleAuthMode() {
@@ -363,6 +362,7 @@ public class AuthFragment extends Fragment {
 
     private void checkLoginState() {
         if (prefManager.isLoggedIn()) {
+            unauthorizedHandled = false;
             layoutAuthForm.setVisibility(View.GONE);
             layoutProfile.setVisibility(View.VISIBLE);
             bindProfileData();
@@ -382,7 +382,7 @@ public class AuthFragment extends Fragment {
         apiService.getUserProfile(userId).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                if (!isAdded() || !prefManager.isLoggedIn() || !userId.equals(prefManager.getLoggedInUserId())) return;
+                if (!isUiAlive() || !prefManager.isLoggedIn() || !userId.equals(prefManager.getLoggedInUserId())) return;
                 if (response.code() == 401) {
                     handleUnauthorizedSession();
                     return;
@@ -408,7 +408,7 @@ public class AuthFragment extends Fragment {
         apiService.getUserAddresses(userId).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                if (!isAdded() || !prefManager.isLoggedIn() || !userId.equals(prefManager.getLoggedInUserId())) return;
+                if (!isUiAlive() || !prefManager.isLoggedIn() || !userId.equals(prefManager.getLoggedInUserId())) return;
                 if (response.code() == 401) {
                     handleUnauthorizedSession();
                     return;
@@ -498,6 +498,7 @@ public class AuthFragment extends Fragment {
         TextInputLayout tilEditEmail = dialogView.findViewById(R.id.tilEditEmail);
         TextInputEditText etEditEmail = dialogView.findViewById(R.id.etEditEmail);
         TextInputEditText etEditPhone = dialogView.findViewById(R.id.etEditPersonalPhone);
+        TextInputLayout tilEditDob = dialogView.findViewById(R.id.tilEditDob);
         TextInputEditText etEditDob = dialogView.findViewById(R.id.etEditDob);
         RadioGroup rgGender = dialogView.findViewById(R.id.rgGender);
         RadioButton rbGenderMale = dialogView.findViewById(R.id.rbGenderMale);
@@ -560,10 +561,12 @@ public class AuthFragment extends Fragment {
                     },
                     year, month, day
             );
+            datePickerDialog.getDatePicker().setMaxDate(System.currentTimeMillis());
             datePickerDialog.show();
         };
 
         etEditDob.setOnClickListener(datePickerListener);
+        if (tilEditDob != null) tilEditDob.setEndIconOnClickListener(datePickerListener);
 
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
@@ -628,7 +631,7 @@ public class AuthFragment extends Fragment {
             apiService.updateProfile(userId, body).enqueue(new Callback<Map<String, Object>>() {
                 @Override
                 public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                    if (!isAdded() || !dialog.isShowing()) return;
+                    if (!isUiAlive() || !dialog.isShowing()) return;
                     if (dialogProgress != null) dialogProgress.setVisibility(View.GONE);
                     btnSave.setEnabled(true);
                     btnSave.setText("Lưu thay đổi");
@@ -654,7 +657,7 @@ public class AuthFragment extends Fragment {
 
                 @Override
                 public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                    if (!isAdded() || !dialog.isShowing()) return;
+                    if (!isUiAlive() || !dialog.isShowing()) return;
                     if (dialogProgress != null) dialogProgress.setVisibility(View.GONE);
                     btnSave.setEnabled(true);
                     btnSave.setText("Lưu thay đổi");
@@ -664,6 +667,7 @@ public class AuthFragment extends Fragment {
             });
         });
 
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -721,8 +725,10 @@ public class AuthFragment extends Fragment {
     }
 
     private String normalizeLoginPhone(String rawPhone) {
-        String phone = rawPhone.trim().replaceAll("[\\s.()\\-]", "");
-        if (phone.startsWith("+84")) phone = "0" + phone.substring(3);
+        String phone = rawPhone == null ? "" : rawPhone.trim().replaceAll("[\\s.()\\-]", "");
+        if (phone.startsWith("+840")) phone = "0" + phone.substring(4);
+        else if (phone.startsWith("840") && phone.length() == 12) phone = "0" + phone.substring(3);
+        else if (phone.startsWith("+84")) phone = "0" + phone.substring(3);
         else if (phone.startsWith("84")) phone = "0" + phone.substring(2);
         return phone.matches("0[35789][0-9]{8}") ? phone : "";
     }
@@ -1021,6 +1027,7 @@ public class AuthFragment extends Fragment {
             dialog.dismiss();
         });
 
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -1143,6 +1150,31 @@ public class AuthFragment extends Fragment {
         });
     }
 
+    private boolean isUiAlive() {
+        return isAdded() && getView() != null;
+    }
+
+    private void trackDialog(android.app.Dialog dialog) {
+        activeDialogs.removeIf(item -> item == null || !item.isShowing());
+        activeDialogs.add(dialog);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        checkNavSelection(R.id.nav_auth);
+    }
+
+    private void checkNavSelection(int navItemId) {
+        if (getActivity() instanceof MainActivity) {
+            BottomNavigationView nav = getActivity().findViewById(R.id.bottom_navigation);
+            if (nav != null) {
+                android.view.MenuItem item = nav.getMenu().findItem(navItemId);
+                if (item != null) item.setChecked(true);
+            }
+        }
+    }
+
     @Override
     public void onDestroyView() {
         isAuthInProgress = false;
@@ -1152,13 +1184,11 @@ public class AuthFragment extends Fragment {
         if (firebaseLoginCall != null) firebaseLoginCall.cancel();
         cancelRegisterOtpTimer();
         cancelForgotOtpTimer();
-        if (registerOtpDialog != null && registerOtpDialog.isShowing()) {
-            registerOtpDialog.dismiss();
+        for (android.app.Dialog d : new ArrayList<>(activeDialogs)) {
+            if (d != null && d.isShowing()) d.dismiss();
         }
+        activeDialogs.clear();
         registerOtpDialog = null;
-        if (forgotPasswordDialog != null && forgotPasswordDialog.isShowing()) {
-            forgotPasswordDialog.dismiss();
-        }
         forgotPasswordDialog = null;
         super.onDestroyView();
     }
@@ -1516,6 +1546,7 @@ public class AuthFragment extends Fragment {
             });
         });
 
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -1536,6 +1567,8 @@ public class AuthFragment extends Fragment {
     }
 
     private void handleUnauthorizedSession() {
+        if (unauthorizedHandled) return;
+        unauthorizedHandled = true;
         prefManager.clear();
         setAvatarUploadState(false);
         setAuthFormLoading(false);
@@ -1543,7 +1576,9 @@ public class AuthFragment extends Fragment {
         clearAuthFormInputs();
         resetAvatarPlaceholder();
         checkLoginState();
-        Toast.makeText(requireContext(), "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!", Toast.LENGTH_LONG).show();
+        if (isUiAlive()) {
+            Toast.makeText(requireContext(), "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void uploadAvatarToCloudinary(Uri imageUri) {
@@ -1662,7 +1697,7 @@ public class AuthFragment extends Fragment {
                     apiService.addUserAddress(userId, body).enqueue(new Callback<Map<String, Object>>() {
                         @Override
                         public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                            if (!isAdded()) return;
+                            if (!isUiAlive()) return;
                             if (response.code() == 401) {
                                 bottomSheet.dismiss();
                                 handleUnauthorizedSession();
@@ -1679,7 +1714,7 @@ public class AuthFragment extends Fragment {
 
                         @Override
                         public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                            if (!isAdded()) return;
+                            if (!isUiAlive()) return;
                             Toast.makeText(requireContext(), "Lỗi kết nối máy chủ: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                         }
                     });
@@ -1691,7 +1726,7 @@ public class AuthFragment extends Fragment {
                 apiService.updateUserAddress(userId, addressId, body).enqueue(new Callback<Map<String, Object>>() {
                     @Override
                     public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                        if (!isAdded()) return;
+                        if (!isUiAlive()) return;
                         if (response.code() == 401) {
                             bottomSheet.dismiss();
                             handleUnauthorizedSession();
@@ -1708,7 +1743,7 @@ public class AuthFragment extends Fragment {
 
                     @Override
                     public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                        if (!isAdded()) return;
+                        if (!isUiAlive()) return;
                         Toast.makeText(requireContext(), "Lỗi kết nối máy chủ: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -1730,6 +1765,7 @@ public class AuthFragment extends Fragment {
 
         btnAddNew.setOnClickListener(v -> showAddOrEditAddressDialog(bottomSheet, adapterHolder[0], addressList, null));
 
+        trackDialog(bottomSheet);
         bottomSheet.show();
     }
 
@@ -1738,7 +1774,7 @@ public class AuthFragment extends Fragment {
             UserAddress address,
             AddressAdapter adapter,
             List<UserAddress> addressList) {
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog confirmDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Xác nhận xóa địa chỉ")
                 .setMessage("Bạn có chắc chắn muốn xóa địa chỉ nhận hàng của \"" + address.getReceiverName() + "\" không?")
                 .setNegativeButton("Hủy", (dialog, which) -> dialog.dismiss())
@@ -1766,7 +1802,7 @@ public class AuthFragment extends Fragment {
                     apiService.deleteUserAddress(userId, addressId).enqueue(new Callback<Map<String, Object>>() {
                         @Override
                         public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                            if (!isAdded()) return;
+                            if (!isUiAlive()) return;
                             if (response.code() == 401) {
                                 if (parentSheet != null && parentSheet.isShowing()) parentSheet.dismiss();
                                 handleUnauthorizedSession();
@@ -1782,12 +1818,14 @@ public class AuthFragment extends Fragment {
 
                         @Override
                         public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                            if (!isAdded()) return;
+                            if (!isUiAlive()) return;
                             Toast.makeText(requireContext(), "Lỗi kết nối máy chủ: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                         }
                     });
                 })
-                .show();
+                .create();
+        trackDialog(confirmDialog);
+        confirmDialog.show();
     }
 
     private void showAddAddressDialog() {
@@ -1900,7 +1938,7 @@ public class AuthFragment extends Fragment {
             call.enqueue(new Callback<Map<String, Object>>() {
                 @Override
                 public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                    if (!isAdded() || !dialog.isShowing()) return;
+                    if (!isUiAlive() || !dialog.isShowing()) return;
                     btnSave.setEnabled(true);
                     btnSave.setText(defaultButtonText);
                     btnCancel.setEnabled(true);
@@ -1927,7 +1965,7 @@ public class AuthFragment extends Fragment {
 
                 @Override
                 public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                    if (!isAdded() || !dialog.isShowing()) return;
+                    if (!isUiAlive() || !dialog.isShowing()) return;
                     btnSave.setEnabled(true);
                     btnSave.setText(defaultButtonText);
                     btnCancel.setEnabled(true);
@@ -1936,6 +1974,7 @@ public class AuthFragment extends Fragment {
             });
         });
 
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -2060,7 +2099,7 @@ public class AuthFragment extends Fragment {
             apiService.changePassword(userId, body).enqueue(new Callback<Map<String, Object>>() {
                 @Override
                 public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                    if (!isAdded() || !dialog.isShowing()) return;
+                    if (!isUiAlive() || !dialog.isShowing()) return;
                     if (dialogProgress != null) dialogProgress.setVisibility(View.GONE);
                     btnSubmit.setEnabled(true);
                     btnSubmit.setText("Cập nhật");
@@ -2087,7 +2126,7 @@ public class AuthFragment extends Fragment {
 
                 @Override
                 public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                    if (!isAdded() || !dialog.isShowing()) return;
+                    if (!isUiAlive() || !dialog.isShowing()) return;
                     if (dialogProgress != null) dialogProgress.setVisibility(View.GONE);
                     btnSubmit.setEnabled(true);
                     btnSubmit.setText("Cập nhật");
@@ -2097,6 +2136,7 @@ public class AuthFragment extends Fragment {
             });
         });
 
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -2266,7 +2306,7 @@ public class AuthFragment extends Fragment {
     // ==================== RECOMMENDATIONS (ĐỘC LẬP TRONG PACKAGE UI/AUTH) ====================
 
     private void loadRecommendationProducts() {
-        if (!isAdded() || !prefManager.isLoggedIn()) return;
+        if (!isUiAlive() || !prefManager.isLoggedIn()) return;
 
         if (progressRecommendations != null) {
             progressRecommendations.setVisibility(View.VISIBLE);
@@ -2275,7 +2315,7 @@ public class AuthFragment extends Fragment {
         apiService.getAuthRecommendedProducts(20).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(@NonNull Call<Map<String, Object>> call, @NonNull Response<Map<String, Object>> response) {
-                if (!isAdded()) return;
+                if (!isUiAlive()) return;
                 if (progressRecommendations != null) progressRecommendations.setVisibility(View.GONE);
 
                 if (response.isSuccessful() && response.body() != null) {
@@ -2297,7 +2337,7 @@ public class AuthFragment extends Fragment {
 
             @Override
             public void onFailure(@NonNull Call<Map<String, Object>> call, @NonNull Throwable t) {
-                if (!isAdded()) return;
+                if (!isUiAlive()) return;
                 if (progressRecommendations != null) progressRecommendations.setVisibility(View.GONE);
             }
         });
@@ -2399,6 +2439,7 @@ public class AuthFragment extends Fragment {
                 dialog.dismiss();
                 long targetProductId = product.getId() > 0 ? product.getId() : 1L;
                 DetailFragment detailFragment = DetailFragment.newInstance(targetProductId);
+                checkNavSelection(R.id.nav_detail);
                 getParentFragmentManager()
                         .beginTransaction()
                         .replace(R.id.fragment_container, detailFragment)
@@ -2419,6 +2460,7 @@ public class AuthFragment extends Fragment {
             });
         }
 
+        trackDialog(dialog);
         dialog.show();
     }
 }
